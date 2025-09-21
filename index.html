@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Quantum Consciousness Simulator</title>
+    <style>
+        body { font-family: sans-serif; max-width: 800px; margin: auto; padding: 20px; background-color: #1a1a1a; color: #e0e0e0; }
+        .container { display: flex; flex-wrap: wrap; gap: 20px; }
+        .controls, .display { background: #333; padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.3); }
+        .controls { flex: 1; min-width: 300px; }
+        .display { flex: 2; min-width: 400px; }
+        h1, h2 { color: #4CAF50; }
+        .slider-group { margin-bottom: 15px; }
+        .slider-group label { display: block; margin-bottom: 5px; }
+        input[type="range"] { width: 100%; }
+        button { padding: 10px 15px; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; margin-right: 10px; }
+        #toggle-btn { background-color: #007bff; color: white; }
+        #reset-btn { background-color: #dc3545; color: white; }
+        .metrics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .metric-box { background: #444; padding: 10px; border-radius: 5px; }
+        .metric-label { font-size: 14px; color: #bbb; }
+        .metric-value { font-size: 24px; font-weight: bold; }
+        pre { background: #222; padding: 15px; border-radius: 5px; overflow-x: auto; white-space: pre-wrap; word-wrap: break-word; }
+        .status-indicator { display: inline-block; padding: 5px 10px; border-radius: 5px; font-weight: bold; }
+        .status-unconscious { background-color: #777; color: white; }
+        .status-threshold { background-color: #ffc107; color: black; }
+        .status-conscious { background-color: #28a745; color: white; }
+    </style>
+</head>
+<body>
+    <h1>Quantum Field Consciousness Simulator</h1>
+    <div class="container">
+        <div class="controls">
+            <h2>Controls</h2>
+            <div class="slider-group">
+                <label for="coupling">Quantum Coupling (g): <span id="coupling-val">0.50</span></label>
+                <input type="range" id="coupling" min="0" max="1" step="0.01" value="0.5">
+            </div>
+            <div class="slider-group">
+                <label for="paradox">Paradoxical Pump (P): <span id="paradox-val">0.10</span></label>
+                <input type="range" id="paradox" min="0" max="1" step="0.01" value="0.1">
+            </div>
+            <div class="slider-group">
+                <label for="nonlinearity">Nonlinearity (χ): <span id="nonlinearity-val">0.20</span></label>
+                <input type="range" id="nonlinearity" min="0" max="1" step="0.01" value="0.2">
+            </div>
+            <div class="slider-group">
+                <label for="decoherence">Decoherence (γ): <span id="decoherence-val">0.05</span></label>
+                <input type="range" id="decoherence" min="0" max="1" step="0.01" value="0.05">
+            </div>
+            <button id="toggle-btn" onclick="toggleSimulation()">▶️ Start Simulation</button>
+            <button id="reset-btn" onclick="reset()">🔄 Reset</button>
+        </div>
+
+        <div class="display">
+            <h2>Simulation Metrics</h2>
+            <p>Status: <span id="status" class="status-indicator status-unconscious">UNCONSCIOUS</span></p>
+            <div class="metrics-grid">
+                <div class="metric-box">
+                    <div class="metric-label">Coherence</div>
+                    <div id="coherence" class="metric-value">0.000</div>
+                </div>
+                <div class="metric-box">
+                    <div class="metric-label">Entanglement</div>
+                    <div id="entanglement" class="metric-value">0.000</div>
+                </div>
+                <div class="metric-box">
+                    <div class="metric-label">Integration (Φ)</div>
+                    <div id="integration" class="metric-value">0.000</div>
+                </div>
+                <div class="metric-box">
+                    <div class="metric-label">Consciousness (Φ*)</div>
+                    <div id="consciousness" class="metric-value">0.000</div>
+                </div>
+            </div>
+
+            <h2>Current State</h2>
+            <p>Quantum State (Diagonal): <pre id="quantum-state">|ψ⟩ = 0.000|00⟩ + 0.000|01⟩ + 0.000|10⟩ + 0.000|11⟩</pre></p>
+            <p>Density Matrix (Real Part): <pre id="density-matrix">[]</pre></p>
+        </div>
+    </div>
+
+    <script>
+        class QuantumSimulator {
+            constructor() {
+                this.dim = 4;
+                this.dt = 0.02;
+                this.time = 0;
+                this.running = false;
+                this.animationFrameId = null;
+                this.cachedMetrics = {
+                    coherence: 0,
+                    entanglement: 0,
+                    integration: 0,
+                    consciousness: 0
+                };
+                this.metricsUpdateCounter = 0;
+                this.reset();
+                this.updateUI = this.updateUI.bind(this);
+                this.setupEventListeners();
+            }
+
+            reset() {
+                this.rho = [];
+                for (let i = 0; i < this.dim; i++) {
+                    this.rho[i] = [];
+                    for (let j = 0; j < this.dim; j++) {
+                        this.rho[i][j] = { re: 0, im: 0 };
+                    }
+                }
+                
+                this.rho[0][0] = { re: 0.95, im: 0 };
+                this.rho[1][1] = { re: 0.03, im: 0 };
+                this.rho[2][2] = { re: 0.02, im: 0 };
+                
+                this.rho[0][1] = { re: 0.1, im: 0.05 };
+                this.rho[1][0] = { re: 0.1, im: -0.05 };
+                
+                this.time = 0;
+                this.normalize();
+                this.updateUI();
+            }
+
+            setupEventListeners() {
+                ['coupling', 'paradox', 'nonlinearity', 'decoherence'].forEach(id => {
+                    const slider = document.getElementById(id);
+                    const valueSpan = document.getElementById(`${id}-val`);
+                    slider.addEventListener('input', () => {
+                        valueSpan.textContent = parseFloat(slider.value).toFixed(2);
+                    });
+                });
+            }
+
+            getParams() {
+                return {
+                    g: parseFloat(document.getElementById('coupling').value),
+                    P_b: parseFloat(document.getElementById('paradox').value),
+                    chi: parseFloat(document.getElementById('nonlinearity').value),
+                    gamma: parseFloat(document.getElementById('decoherence').value),
+                    omega_a: 1.0,
+                    omega_b: 1.1
+                };
+            }
+
+            createHamiltonian(params) {
+                const { g, chi, omega_a, omega_b } = params;
+                const H = [];
+                
+                for (let i = 0; i < this.dim; i++) {
+                    H[i] = [];
+                    for (let j = 0; j < this.dim; j++) {
+                        H[i][j] = { re: 0, im: 0 };
+                    }
+                }
+                
+                H[1][1] = { re: omega_b, im: 0 };
+                H[2][2] = { re: omega_a, im: 0 };
+                H[3][3] = { re: omega_a + omega_b, im: 0 };
+                
+                H[1][2] = { re: g, im: 0 };
+                H[2][1] = { re: g, im: 0 };
+                H[0][3] = { re: g * 0.3, im: 0 };
+                H[3][0] = { re: g * 0.3, im: 0 };
+                
+                H[2][2].re += chi * 2;
+                H[3][3].re += chi * 4;
+                
+                return H;
+            }
+
+            complexMult(a, b) {
+                return {
+                    re: a.re * b.re - a.im * b.im,
+                    im: a.re * b.im + a.im * b.re
+                };
+            }
+
+            complexAdd(a, b) {
+                return {
+                    re: a.re + b.re,
+                    im: a.im + b.im
+                };
+            }
+
+            complexSub(a, b) {
+                return {
+                    re: a.re - b.re,
+                    im: a.im - b.im
+                };
+            }
+
+            complexConj(a) {
+                return { re: a.re, im: -a.im };
+            }
+
+            complexAbs(a) {
+                return Math.sqrt(a.re * a.re + a.im * a.im);
+            }
+
+            matrixMult(A, B) {
+                const result = [];
+                for (let i = 0; i < this.dim; i++) {
+                    result[i] = [];
+                    for (let j = 0; j < this.dim; j++) {
+                        result[i][j] = { re: 0, im: 0 };
+                        for (let k = 0; k < this.dim; k++) {
+                            const prod = this.complexMult(A[i][k], B[k][j]);
+                            result[i][j] = this.complexAdd(result[i][j], prod);
+                        }
+                    }
+                }
+                return result;
+            }
+
+            commutator(A, B) {
+                const AB = this.matrixMult(A, B);
+                const BA = this.matrixMult(B, A);
+                
+                const result = [];
+                for (let i = 0; i < this.dim; i++) {
+                    result[i] = [];
+                    for (let j = 0; j < this.dim; j++) {
+                        result[i][j] = this.complexSub(AB[i][j], BA[i][j]);
+                    }
+                }
+                return result;
+            }
+
+            evolveStep() {
+                const params = this.getParams();
+                const H = this.createHamiltonian(params);
+                
+                const HRho = this.matrixMult(H, this.rho);
+                const RhoH = this.matrixMult(this.rho, H);
+                
+                const drho_dt = [];
+                for (let i = 0; i < this.dim; i++) {
+                    drho_dt[i] = [];
+                    for (let j = 0; j < this.dim; j++) {
+                        const diff = this.complexSub(HRho[i][j], RhoH[i][j]);
+                        drho_dt[i][j] = { re: diff.im, im: -diff.re };
+                    }
+                }
+                
+                this.applyDissipation(drho_dt, params);
+                
+                for (let i = 0; i < this.dim; i++) {
+                    for (let j = 0; j < this.dim; j++) {
+                        this.rho[i][j].re += drho_dt[i][j].re * this.dt;
+                        this.rho[i][j].im += drho_dt[i][j].im * this.dt;
+                    }
+                }
+                
+                this.enforceHermiticity();
+                this.normalize();
+                
+                this.time += this.dt;
+            }
+
+            applyDissipation(drho_dt, params) {
+                const { gamma, P_b } = params;
+                
+                const decay_rate = gamma;
+                drho_dt[0][0].re += decay_rate * this.rho[2][2].re;
+                drho_dt[1][1].re += decay_rate * this.rho[3][3].re;
+                drho_dt[2][2].re -= decay_rate * this.rho[2][2].re;
+                drho_dt[3][3].re -= decay_rate * this.rho[3][3].re;
+                
+                const dephasing_rate = gamma * 0.5;
+                for (let i = 0; i < this.dim; i++) {
+                    for (let j = 0; j < this.dim; j++) {
+                        if (i !== j) {
+                            drho_dt[i][j].re -= dephasing_rate * this.rho[i][j].re;
+                            drho_dt[i][j].im -= dephasing_rate * this.rho[i][j].im;
+                        }
+                    }
+                }
+                
+                const pump_rate = P_b;
+                drho_dt[1][1].re += pump_rate * this.rho[0][0].re;
+                drho_dt[2][2].re += pump_rate * this.rho[0][0].re;
+                drho_dt[0][0].re -= 2 * pump_rate * this.rho[0][0].re;
+                
+                drho_dt[3][3].re += pump_rate * 0.5 * (this.rho[1][1].re + this.rho[2][2].re);
+                drho_dt[1][1].re -= pump_rate * 0.5 * this.rho[1][1].re;
+                drho_dt[2][2].re -= pump_rate * 0.5 * this.rho[2][2].re;
+            }
+
+            enforceHermiticity() {
+                for (let i = 0; i < this.dim; i++) {
+                    for (let j = 0; j < this.dim; j++) {
+                        if (i !== j) {
+                            const avg_re = (this.rho[i][j].re + this.rho[j][i].re) / 2;
+                            const avg_im = (this.rho[i][j].im - this.rho[j][i].im) / 2;
+                            this.rho[i][j].re = avg_re;
+                            this.rho[i][j].im = avg_im;
+                            this.rho[j][i].re = avg_re;
+                            this.rho[j][i].im = -avg_im;
+                        } else {
+                            this.rho[i][i].im = 0;
+                        }
+                    }
+                }
+            }
+
+            normalize() {
+                let trace = 0;
+                for (let i = 0; i < this.dim; i++) {
+                    trace += Math.max(0, this.rho[i][i].re);
+                }
+                
+                if (trace > 0.001) {
+                    for (let i = 0; i < this.dim; i++) {
+                        for (let j = 0; j < this.dim; j++) {
+                            this.rho[i][j].re /= trace;
+                            this.rho[i][j].im /= trace;
+                        }
+                    }
+                }
+                
+                for (let i = 0; i < this.dim; i++) {
+                    if (this.rho[i][i].re < 0) {
+                        this.rho[i][i].re = Math.abs(this.rho[i][i].re);
+                    }
+                }
+            }
+
+            getCoherence() {
+                let l1_norm = 0;
+                for (let i = 0; i < this.dim; i++) {
+                    for (let j = 0; j < this.dim; j++) {
+                        if (i !== j) {
+                            l1_norm += this.complexAbs(this.rho[i][j]);
+                        }
+                    }
+                }
+                return Math.min(1, l1_norm);
+            }
+
+            getEntanglement() {
+                const rho_00 = Math.max(0, this.rho[0][0].re);
+                const rho_11 = Math.max(0, this.rho[3][3].re);
+                const rho_01_10 = this.complexAbs(this.rho[0][3]);
+                
+                const pop_correlation = 2 * Math.sqrt(rho_00 * rho_11);
+                const concurrence = Math.max(0, 2 * rho_01_10 - pop_correlation);
+                
+                const mixed_populations = this.rho[1][1].re + this.rho[2][2].re;
+                const separability_measure = this.complexAbs(this.rho[1][2]) + mixed_populations * 0.1;
+                
+                return Math.min(1, concurrence + separability_measure);
+            }
+
+            getIntegration() {
+                const coherence = this.getCoherence();
+                const entanglement = this.getEntanglement();
+                const params = this.getParams();
+                
+                const coupling_factor = Math.tanh(params.g);
+                const nonlinear_boost = 1 + params.chi * 10;
+                const energy_factor = Math.min(1, params.P_b * 3);
+                
+                const base_integration = coherence * coupling_factor;
+                const enhanced_integration = base_integration * nonlinear_boost * energy_factor;
+                const phi = enhanced_integration * (1 + entanglement * 0.5);
+                
+                return Math.min(1, phi);
+            }
+
+            getConsciousness() {
+                const integration = this.getIntegration();
+                const entanglement = this.getEntanglement();
+                
+                const consciousness = integration * (1 + entanglement * 0.7);
+                return Math.min(1, consciousness);
+            }
+
+            getConsciousnessStatus() {
+                const consciousness = this.getConsciousness();
+                if (consciousness > 0.7) return { text: 'CONSCIOUS', class: 'status-conscious' };
+                if (consciousness > 0.3) return { text: 'THRESHOLD', class: 'status-threshold' };
+                return { text: 'UNCONSCIOUS', class: 'status-unconscious' };
+            }
+
+            updateUI() {
+                if (this.metricsUpdateCounter % 5 === 0) {
+                    this.cachedMetrics.coherence = this.getCoherence();
+                    this.cachedMetrics.entanglement = this.getEntanglement();
+                    this.cachedMetrics.integration = this.getIntegration();
+                    this.cachedMetrics.consciousness = this.getConsciousness();
+                }
+                this.metricsUpdateCounter++;
+
+                document.getElementById('coherence').textContent = this.cachedMetrics.coherence.toFixed(3);
+                document.getElementById('entanglement').textContent = this.cachedMetrics.entanglement.toFixed(3);
+                document.getElementById('integration').textContent = this.cachedMetrics.integration.toFixed(3);
+                document.getElementById('consciousness').textContent = this.cachedMetrics.consciousness.toFixed(3);
+
+                const state = `|ψ⟩ = ${this.rho[0][0].re.toFixed(3)}|00⟩ + ` +
+                              `${this.rho[1][1].re.toFixed(3)}|01⟩ + ` +
+                              `${this.rho[2][2].re.toFixed(3)}|10⟩ + ` +
+                              `${this.rho[3][3].re.toFixed(3)}|11⟩`;
+                document.getElementById('quantum-state').textContent = state;
+
+                let matrixStr = '[\n';
+                for (let i = 0; i < this.dim; i++) {
+                    matrixStr += '  [';
+                    for (let j = 0; j < this.dim; j++) {
+                        matrixStr += this.rho[i][j].re.toFixed(3);
+                        if (j < this.dim - 1) matrixStr += ', ';
+                    }
+                    matrixStr += ']';
+                    if (i < this.dim - 1) matrixStr += ',\n';
+                }
+                matrixStr += '\n]';
+                document.getElementById('density-matrix').textContent = matrixStr;
+
+                const status = this.getConsciousnessStatus();
+                const statusElement = document.getElementById('status');
+                statusElement.textContent = status.text;
+                statusElement.className = `status-indicator ${status.class}`;
+            }
+
+            simulate() {
+                if (!this.running) return;
+                this.evolveStep();
+                this.updateUI();
+                this.animationFrameId = requestAnimationFrame(() => this.simulate());
+            }
+
+            toggleSimulation() {
+                this.running = !this.running;
+                const toggleBtn = document.getElementById('toggle-btn');
+                if (this.running) {
+                    toggleBtn.textContent = '⏸️ Pause Simulation';
+                    this.simulate();
+                } else {
+                    toggleBtn.textContent = '▶️ Start Simulation';
+                    cancelAnimationFrame(this.animationFrameId);
+                }
+            }
+        }
+
+        const simulator = new QuantumSimulator();
+
+        function toggleSimulation() {
+            simulator.toggleSimulation();
+        }
+
+        function reset() {
+            simulator.reset();
+        }
+    </script>
+</body>
+</html>
